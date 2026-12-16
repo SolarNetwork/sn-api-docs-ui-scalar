@@ -169,3 +169,8 @@ body {
 .scalar-app .response-section-content-cookies {
 	display: none !important;
 }
+
+/* While Scalar's request window is open, keep the header's links clear of its close button */
+body:has(dialog.scalar-dialog[open]) .sn-header {
+	padding-right: 60px;
+}

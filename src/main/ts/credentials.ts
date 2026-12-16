@@ -22,7 +22,11 @@ const SIGNING_CHOICES: Record<
  * Set up the credentials panel.
  *
  * Authorize keeps the values in memory only; Logout forgets them. Nothing is written to browser
- * storage, so a reload forgets them too.
+ * storage, so a reload forgets them too. The fields are cleared either way, so the secret does not
+ * stay in the page.
+ *
+ * Focus moves to the control that replaces the one clicked (Logout, or the token ID field), without
+ * scrolling the page.
  *
  * @param form - the panel's form
  * @returns a function that gets the authorized credentials, or `undefined` if there are none
@@ -45,6 +49,8 @@ export function setupCredentialsPanel(
 	const authorizedFields = form.querySelector<HTMLElement>(
 		".sn-creds-authorized",
 	)!;
+	const logoutButton =
+		authorizedFields.querySelector<HTMLButtonElement>("button")!;
 
 	for (const [value, choice] of Object.entries(SIGNING_CHOICES)) {
 		const opt = document.createElement("option");
@@ -56,6 +62,10 @@ export function setupCredentialsPanel(
 	const render = () => {
 		editFields.hidden = !!credentials;
 		authorizedFields.hidden = !credentials;
+		// disabled fields are not validated, so their "required" does not block Logout
+		for (const field of [tokenInput, secretInput, methodSelect]) {
+			field.disabled = !!credentials;
+		}
 		if (credentials) {
 			const choice = Object.values(SIGNING_CHOICES).find(
 				(c) =>
@@ -90,6 +100,9 @@ export function setupCredentialsPanel(
 		tokenInput.value = "";
 		secretInput.value = "";
 		render();
+		(credentials ? logoutButton : tokenInput).focus({
+			preventScroll: true,
+		});
 	});
 
 	render();

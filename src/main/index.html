@@ -30,6 +30,7 @@
 						aria-label="Token ID"
 						autocomplete="off"
 						spellcheck="false"
+						required
 					/>
 					<input
 						name="secret"
@@ -37,24 +38,21 @@
 						placeholder="Token secret"
 						aria-label="Token secret"
 						autocomplete="off"
+						required
 					/>
 					<select name="method" aria-label="Signing method"></select>
 					<button type="submit">Authorize</button>
 				</span>
 				<span class="sn-creds-authorized" hidden>
-					<span class="sn-creds-status"></span>
+					<span class="sn-creds-status" role="status"></span>
 					<button type="submit">Logout</button>
 				</span>
 			</form>
 			<nav class="sn-links">
 				<a href="https://go.solarnetwork.net/dev/api/">API Explorer</a>
 				<a
-					href="https://github.com/SolarNetwork/solarnetwork/wiki/SolarNet-API-authentication-scheme-V2"
-					>SNWS2</a
-				>
-				<a
-					href="https://github.com/SolarNetwork/solarnetwork/wiki/SolarNet-API-authentication-scheme-Message-Signatures"
-					>RFC 9421</a
+					href="https://github.com/SolarNetwork/solarnetwork/wiki/API-Developer-Guide"
+					>Dev Guide</a
 				>
 			</nav>
 		</header>

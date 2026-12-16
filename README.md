@@ -112,6 +112,9 @@ npm run build
 Running the `build` script will generate the application into the `dist/` directory, with
 `third-party-licenses.md` listing the licences of the bundled packages.
 
+The unit tests run in Node with [ava][ava]. Those for the credentials panel, the cookie hiding and
+the **Signed request** section run in [jsdom][jsdom], on the page's own `src/main/index.html`.
+
 `@scalar/api-reference` is pinned to an exact version, and `vue` to the version Scalar uses. Scalar
 releases often, and some of what the site relies on can change in a minor release. After upgrading
 it, run the end-to-end checks below again, and check in particular:
@@ -120,8 +123,9 @@ it, run the end-to-end checks below again, and check in particular:
   headers with the response, and the **Signed request** section);
 - the `x-badges` and `x-disabled` OpenAPI extensions (badges, and examples not being sent);
 - the markup the site's CSS and `hideCookies.ts` depend on: the `darklight-reference`,
-  `ascii-art`, `request-section-content` and `response-section-content-cookies` classes, and the
-  "Cookies" labels. If any of these change, the hidden part simply shows again.
+  `ascii-art`, `request-section-content`, `response-section-content-cookies`, `app-exit-button`
+  and `scalar-dialog` classes, and the "Cookies" labels. If any of these change, that part looks as
+  Scalar made it again.
 
 The `overrides` in `package.json` lift three development-only dependencies past security
 advisories that their latest parents still pin: `tar` 8 under ava's `@mapbox/node-pre-gyp`, and
@@ -175,7 +179,9 @@ Pass `--dry-run` to see every step without changing anything:
 npm run release -- --dry-run
 ```
 
+[ava]: https://github.com/avajs/ava
 [git-flow]: https://github.com/gittower/git-flow-next
+[jsdom]: https://github.com/jsdom/jsdom
 [release-it]: https://github.com/release-it/release-it
 [rfc9421]: https://github.com/SolarNetwork/solarnetwork/wiki/SolarNet-API-authentication-scheme-Message-Signatures
 [scalar]: https://github.com/scalar/scalar
