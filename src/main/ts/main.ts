@@ -3,9 +3,11 @@ import "@scalar/api-reference/style.css";
 import "../css/app.css";
 import solarNetworkTheme from "../css/scalar-theme.css?raw";
 import sunArt from "../img/sun.ascii?raw";
+import guide from "../guide.md?raw";
 import { setAsciiArt } from "./asciiArt.js";
 import { loadConfig } from "./config.js";
 import { setupCredentialsPanel } from "./credentials.js";
+import { documentHash, slugOf } from "./documents.js";
 import { hideCookieParts } from "./hideCookies.js";
 import { createBeforeRequestSigner, SiteSignatures } from "./requestSigner.js";
 import { createSignedRequestPlugin } from "./signedRequestPlugin.js";
@@ -15,19 +17,6 @@ import { createSigningFetch } from "./signingFetch.js";
 const CONFIG_URL =
 	import.meta.env.VITE_CONFIG_URL ||
 	(import.meta.env.DEV ? "config.dev.json" : "config.json");
-
-/**
- * Get a URL-safe slug for a spec name.
- *
- * @param name - the spec name
- * @returns the slug
- */
-function slugOf(name: string): string {
-	return name
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
-}
 
 /**
  * Show an error in place of the API reference.
@@ -49,6 +38,17 @@ async function start() {
 	const config = await loadConfig(CONFIG_URL);
 	const signatures = new SiteSignatures();
 
+	// keep links working whether one spec or several are configured
+	const hash = documentHash(
+		window.location.hash,
+		config.specs.map((s) => slugOf(s.name)),
+	);
+	if (hash !== undefined) {
+		const url = new URL(window.location.href);
+		url.hash = hash;
+		window.history.replaceState(null, "", url.href);
+	}
+
 	hideCookieParts(document.querySelector<HTMLElement>("#app")!);
 	// the logo's sun "o" in place of Scalar's computer, in the empty response area
 	setAsciiArt(sunArt);
@@ -60,6 +60,7 @@ async function start() {
 		})),
 		customFetch: createSigningFetch({
 			specUrls: config.specs.map((s) => s.url),
+			specRewrite: { guide },
 			signingOrigins: config.signingOrigins,
 			credentials,
 			signatures,

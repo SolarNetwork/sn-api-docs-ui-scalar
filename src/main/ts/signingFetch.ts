@@ -5,7 +5,7 @@ import {
 	TokenCredentials,
 } from "./signing.js";
 import { SiteSignatures } from "./requestSigner.js";
-import { rewriteSpec } from "./specRewrite.js";
+import { rewriteSpec, SpecRewriteOptions } from "./specRewrite.js";
 
 /** The `fetch()` signature Scalar's `customFetch` option takes. */
 export type FetchFunction = (
@@ -17,6 +17,9 @@ export type FetchFunction = (
 export interface SigningFetchOptions {
 	/** The absolute URLs of the configured specs, whose downloads are rewritten. */
 	readonly specUrls: readonly string[];
+
+	/** The options for rewriting the specs. */
+	readonly specRewrite?: SpecRewriteOptions;
 
 	/** The origins that may receive signed requests. */
 	readonly signingOrigins: readonly string[];
@@ -60,7 +63,7 @@ export function createSigningFetch(
 	return async (input, init) => {
 		const request = new Request(input, init);
 		if (specUrls.has(request.url)) {
-			return rewriteSpec(await doFetch(request));
+			return rewriteSpec(await doFetch(request), options.specRewrite);
 		}
 
 		const siteSigned = !!options.signatures?.signed(request.headers);

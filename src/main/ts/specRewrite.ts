@@ -26,6 +26,12 @@ export const DISABLED_EXAMPLE_NAME = "example";
 
 type Json = Record<string, any>;
 
+/** The options for {@link rewriteSpecDocument} and {@link rewriteSpec}. */
+export interface SpecRewriteOptions {
+	/** Markdown to add at the end of the document description, such as how to use the site. */
+	readonly guide?: string;
+}
+
 /**
  * Get the badge for an operation's security requirements.
  *
@@ -109,11 +115,16 @@ function disableAuthoredExample(param: Json): void {
  *   requirement and scheme is removed, and the schemes' descriptions move to the document
  *   description.
  * - Authored values of optional query parameters are filled in but not sent.
+ * - The guide, if given, is added at the end of the document description.
  *
  * @param api - the document, which is changed
+ * @param options - the options
  * @returns the document
  */
-export function rewriteSpecDocument(api: Json): Json {
+export function rewriteSpecDocument(
+	api: Json,
+	options: SpecRewriteOptions = {},
+): Json {
 	const docSecurity = api.security;
 	for (const item of Object.values((api.paths ?? {}) as Json)) {
 		if (!item || typeof item !== "object") {
@@ -139,22 +150,26 @@ export function rewriteSpecDocument(api: Json): Json {
 	}
 	delete api.security;
 
+	const additions: string[] = [];
 	const schemes = api.components?.securitySchemes as Json | undefined;
 	if (schemes) {
 		const descriptions = Object.values(schemes)
 			.map((s: Json) => s?.description)
 			.filter((d): d is string => typeof d === "string" && !!d);
 		if (descriptions.length) {
-			api.info ??= {};
-			api.info.description = [
-				api.info.description,
-				"## Authentication",
-				...descriptions,
-			]
-				.filter((d) => !!d)
-				.join("\n\n");
+			additions.push("## Authentication", ...descriptions);
 		}
 		delete api.components.securitySchemes;
+	}
+	const guide = options.guide?.trim();
+	if (guide) {
+		additions.push(guide);
+	}
+	if (additions.length) {
+		api.info ??= {};
+		api.info.description = [api.info.description, ...additions]
+			.filter((d) => typeof d === "string" && !!d)
+			.join("\n\n");
 	}
 	return api;
 }
@@ -165,9 +180,13 @@ export function rewriteSpecDocument(api: Json): Json {
  * A response that is not JSON, or does not parse, is returned unchanged.
  *
  * @param res - the spec download response
+ * @param options - the options
  * @returns the response to give Scalar
  */
-export async function rewriteSpec(res: Response): Promise<Response> {
+export async function rewriteSpec(
+	res: Response,
+	options: SpecRewriteOptions = {},
+): Promise<Response> {
 	const contentType = res.headers.get("Content-Type") ?? "";
 	if (!res.ok || !/[/+]json\b/i.test(contentType)) {
 		return res;
@@ -190,9 +209,12 @@ export async function rewriteSpec(res: Response): Promise<Response> {
 			headers: { "Content-Type": contentType },
 		});
 	}
-	return new Response(JSON.stringify(rewriteSpecDocument(api as Json)), {
-		status: res.status,
-		statusText: res.statusText,
-		headers: { "Content-Type": "application/json" },
-	});
+	return new Response(
+		JSON.stringify(rewriteSpecDocument(api as Json, options)),
+		{
+			status: res.status,
+			statusText: res.statusText,
+			headers: { "Content-Type": "application/json" },
+		},
+	);
 }
