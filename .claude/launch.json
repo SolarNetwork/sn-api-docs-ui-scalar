@@ -1,0 +1,17 @@
+{
+	"version": "0.0.1",
+	"configurations": [
+		{
+			"name": "sn-scalar-ui dev",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["run", "dev"],
+			"port": 8091
+		},
+		{
+			"name": "sn-scalar-ui preview",
+			"runtimeExecutable": "npx",
+			"runtimeArgs": ["vite", "preview", "--port", "8092", "--strictPort"],
+			"port": 8092
+		}
+	]
+}

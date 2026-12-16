@@ -1,0 +1,9 @@
+{
+	"specs": [
+		{
+			"name": "SolarQuery",
+			"url": "https://data.solarnetwork.net/solarquery/api-docs"
+		}
+	],
+	"signingOrigins": ["https://data.solarnetwork.net"]
+}

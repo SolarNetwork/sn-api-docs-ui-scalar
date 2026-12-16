@@ -1,0 +1,56 @@
+/* The SolarNetwork theme for Scalar, from solarnetwork.net's colours; given to Scalar as customCss */
+.light-mode {
+	--scalar-color-1: #000;
+	--scalar-color-2: #3a3a3a;
+	--scalar-color-3: #6b6b6b;
+	--scalar-color-accent: #133554;
+	--scalar-link-color: #133554;
+	--scalar-link-color-hover: #000;
+	--scalar-background-1: #fff;
+	--scalar-background-2: #f8f8f3;
+	--scalar-background-3: #ededdf;
+	--scalar-background-accent: #fcff6455;
+	--scalar-border-color: #e2e2d6;
+	--scalar-button-1: #000;
+	--scalar-button-1-color: #fff;
+	--scalar-button-1-hover: #133554;
+	--scalar-sidebar-background-1: #ffffef;
+	--scalar-sidebar-color-1: #000;
+	--scalar-sidebar-color-2: #3a3a3a;
+	--scalar-sidebar-color-active: #000;
+	--scalar-sidebar-item-hover-background: #fcff6480;
+	--scalar-sidebar-item-hover-color: #000;
+	--scalar-sidebar-item-active-background: #fcff64;
+	--scalar-sidebar-border-color: #e2e2d6;
+	--scalar-sidebar-search-background: #fff;
+	--scalar-sidebar-search-border-color: #000;
+	--scalar-sidebar-indent-border-active: #000;
+}
+
+.light-mode .scalar-app button.bg-b-btn {
+	border-radius: 999px;
+}
+
+/*
+ * Hide the sidebar footer. With the colour mode toggle and the client button off, it holds only
+ * the "Powered by Scalar" link, which Scalar has no option for. If Scalar renames the class, the
+ * link just shows again.
+ */
+.scalar-app .darklight-reference {
+	display: none;
+}
+
+/*
+ * Replace the computer in Scalar's empty response area with the sun "o" of the SolarNetwork logo,
+ * in the same ASCII art style. Scalar draws its art as lines inside `.ascii-art`; those are hidden
+ * and the site's art (src/main/img/sun.ascii, set as --sn-ascii-art by main.ts) is drawn instead.
+ * If Scalar renames the class, its computer just shows again.
+ */
+.scalar-app .ascii-art > * {
+	display: none;
+}
+
+.scalar-app .ascii-art::before {
+	content: var(--sn-ascii-art);
+	white-space: pre;
+}
