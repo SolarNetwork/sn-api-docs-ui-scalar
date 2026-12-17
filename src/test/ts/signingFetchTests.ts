@@ -261,3 +261,55 @@ test("signableBody:refused", async (t) => {
 		});
 	}
 });
+
+/**
+ * Hide a request's `body` property, as Firefox's `Request` has none.
+ *
+ * @param request - the request
+ * @returns the request
+ */
+function firefoxLike(request: Request): Request {
+	Object.defineProperty(request, "body", { value: undefined });
+	return request;
+}
+
+test("signableBody:noBodyProperty", async (t) => {
+	const request = firefoxLike(
+		new Request(SEC_URL, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: `{"a":1}`,
+		}),
+	);
+	t.is(await signableBody(request), `{"a":1}`, "read without request.body");
+});
+
+test("signableBody:emptyPost", async (t) => {
+	t.is(
+		await signableBody(new Request(SEC_URL, { method: "POST" })),
+		undefined,
+	);
+	t.is(
+		await signableBody(
+			new Request(SEC_URL, {
+				method: "POST",
+				headers: { "content-type": "application/octet-stream" },
+			}),
+		),
+		undefined,
+		"no binary body to refuse",
+	);
+});
+
+test("signableBody:binaryWithoutBodyProperty", async (t) => {
+	const request = firefoxLike(
+		new Request(SEC_URL, {
+			method: "POST",
+			headers: { "content-type": "application/octet-stream" },
+			body: new Uint8Array([1, 2]),
+		}),
+	);
+	await t.throwsAsync(signableBody(request), {
+		instanceOf: RequestRefusedError,
+	});
+});

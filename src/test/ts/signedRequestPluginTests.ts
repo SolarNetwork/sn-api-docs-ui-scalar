@@ -95,6 +95,25 @@ serial("section:body", async (t) => {
 	t.regex(el.querySelector("code")!.textContent!, /--data-raw '\{"a":1\}'$/);
 });
 
+serial("section:bodyWithoutBodyProperty", async (t) => {
+	// Firefox's Request has no body property
+	const { requestBuilt, component } = setup();
+	const operation = {};
+	const el = mount(component, operation);
+	const request = new Request(URL_SEC, {
+		method: "POST",
+		headers: {
+			authorization: "SNWS2 site-made",
+			"content-type": "application/json",
+		},
+		body: `{"a":1}`,
+	});
+	Object.defineProperty(request, "body", { value: undefined });
+	await requestBuilt({ operation, request });
+	await nextTick();
+	t.regex(el.querySelector("code")!.textContent!, /--data-raw '\{"a":1\}'$/);
+});
+
 serial("section:otherOperation", async (t) => {
 	const { requestBuilt, component } = setup();
 	const el = mount(component, { operationId: "shown" });

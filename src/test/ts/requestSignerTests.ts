@@ -111,6 +111,19 @@ test("beforeRequest:jsonBody", async (t) => {
 	);
 });
 
+test("beforeRequest:bodyWithoutBodyProperty", async (t) => {
+	// Firefox's Request has no body property
+	const request = new Request(SEC_URL, {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: `{"a":1}`,
+	});
+	Object.defineProperty(request, "body", { value: undefined });
+	const builder = { headers: new Headers() };
+	await signer(SNWS2)({ request, requestBuilder: builder });
+	t.truthy(builder.headers.get("digest"), "body digest added");
+});
+
 test("beforeRequest:notSigned", async (t) => {
 	const cases: [string, TokenCredentials | undefined, RequestInit?][] = [
 		["http://localhost:9082/solarquery/api/v1/pub/nodes", SNWS2],

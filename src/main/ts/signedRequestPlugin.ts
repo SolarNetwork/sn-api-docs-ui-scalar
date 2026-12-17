@@ -106,9 +106,11 @@ export function createSignedRequestPlugin(signatures: SiteSignatures) {
 					signed.delete(key);
 					return;
 				}
-				const body = request.body
-					? await request.clone().text()
-					: undefined;
+				// read the body rather than test request.body, which Firefox's Request lacks
+				const body =
+					request.method === "GET" || request.method === "HEAD"
+						? undefined
+						: (await request.clone().text()) || undefined;
 				signed.set(key, {
 					curl: curlCommand(
 						request.method,

@@ -396,7 +396,8 @@ const TEXT_CONTENT_TYPES = [
 /**
  * Read a fetch request's body for signing.
  *
- * The request is cloned, so its body can still be read once more.
+ * The request is cloned, so its body can still be read once more. The body is read to find out
+ * whether there is one: Firefox's `Request` has no `body` property.
  *
  * @param request - the request
  * @returns the body text, or `undefined` if the request has no body
@@ -405,7 +406,8 @@ const TEXT_CONTENT_TYPES = [
 export async function signableBody(
 	request: Request,
 ): Promise<string | undefined> {
-	if (!request.body) {
+	const method = request.method.toUpperCase();
+	if (method === "GET" || method === "HEAD") {
 		return undefined;
 	}
 	const contentType = (request.headers.get(HttpHeaders.CONTENT_TYPE) ?? "")
@@ -418,9 +420,14 @@ export async function signableBody(
 		!contentType.endsWith("+json") &&
 		!TEXT_CONTENT_TYPES.includes(contentType)
 	) {
+		const bytes = await request.clone().arrayBuffer();
+		if (bytes.byteLength === 0) {
+			return undefined;
+		}
 		throw new RequestRefusedError(
 			`${contentType} request bodies cannot be signed.`,
 		);
 	}
-	return request.clone().text();
+	const text = await request.clone().text();
+	return text === "" ? undefined : text;
 }
