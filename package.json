@@ -1,6 +1,6 @@
 {
   "name": "sn-scalar-ui",
-  "version": "1.0.0-dev.0",
+  "version": "1.0.0",
   "private": true,
   "description": "SolarNetwork API Docs: Scalar with SolarNetwork token request signing.",
   "keywords": [
