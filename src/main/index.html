@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link
+			rel="icon"
+			type="image/svg+xml"
+			href="img/solarnetwork-favicon.svg"
+		/>
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>SolarNetwork API Docs</title>
+	</head>
+
+	<body>
+		<header class="sn-header">
+			<a class="sn-brand" href="https://solarnetwork.net/">
+				<img
+					src="img/solarnetwork-logo.svg"
+					alt="SolarNetwork"
+					height="22"
+				/>
+				<span>API Docs</span>
+			</a>
+			<span class="sn-version"></span>
+			<form class="sn-creds" autocomplete="off">
+				<span class="sn-creds-edit">
+					<input
+						name="tokenId"
+						placeholder="Token ID"
+						aria-label="Token ID"
+						autocomplete="off"
+						spellcheck="false"
+						required
+					/>
+					<input
+						name="secret"
+						type="password"
+						placeholder="Token secret"
+						aria-label="Token secret"
+						autocomplete="off"
+						required
+					/>
+					<select name="method" aria-label="Signing method"></select>
+					<button type="submit">Authorize</button>
+				</span>
+				<span class="sn-creds-authorized" hidden>
+					<span class="sn-creds-status" role="status"></span>
+					<button type="submit">Logout</button>
+				</span>
+			</form>
+			<nav class="sn-links">
+				<a href="https://go.solarnetwork.net/dev/api/">API Explorer</a>
+				<a
+					href="https://github.com/SolarNetwork/solarnetwork/wiki/API-Developer-Guide"
+					>Dev Guide</a
+				>
+			</nav>
+		</header>
+		<div id="app"></div>
+		<script type="module" src="./ts/main.ts"></script>
+	</body>
+</html>

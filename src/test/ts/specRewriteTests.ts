@@ -1,0 +1,252 @@
+import test from "ava";
+
+import {
+	DISABLED_EXAMPLE_NAME,
+	rewriteSpec,
+	rewriteSpecDocument,
+	TOKEN_OPTIONAL_BADGE,
+} from "../../main/ts/specRewrite.js";
+
+type Json = Record<string, any>;
+
+const SCHEME = "SolarNetworkToken";
+
+/**
+ * Create a test document, with one operation per security case.
+ *
+ * @returns the document
+ */
+function testDoc(): Json {
+	return {
+		openapi: "3.1.0",
+		info: { title: "Test", description: "The API." },
+		paths: {
+			"/optional": {
+				get: { security: [{ [SCHEME]: [] }, {}] },
+			},
+			"/required": {
+				get: { security: [{ [SCHEME]: [] }] },
+			},
+			"/none": {
+				get: {},
+			},
+			"/public": {
+				get: { security: [{}] },
+			},
+			"/badged": {
+				get: {
+					security: [{ [SCHEME]: [] }, {}],
+					"x-badges": [{ name: "Beta" }],
+				},
+			},
+		},
+		components: {
+			securitySchemes: {
+				[SCHEME]: {
+					type: "http",
+					scheme: "SNWS2",
+					description: "Sign with a token.",
+				},
+			},
+			schemas: { Thing: { type: "object" } },
+		},
+	};
+}
+
+test("badges", (t) => {
+	// WHEN
+	const api = rewriteSpecDocument(testDoc());
+
+	// THEN
+	t.deepEqual(api.paths["/optional"].get["x-badges"], [TOKEN_OPTIONAL_BADGE]);
+	t.is(api.paths["/required"].get["x-badges"], undefined, "required: none");
+	t.is(api.paths["/none"].get["x-badges"], undefined, "no security: none");
+	t.is(api.paths["/public"].get["x-badges"], undefined, "only {}: none");
+	t.deepEqual(
+		api.paths["/badged"].get["x-badges"],
+		[{ name: "Beta" }, TOKEN_OPTIONAL_BADGE],
+		"existing badges kept",
+	);
+});
+
+test("badges:documentSecurity", (t) => {
+	// GIVEN
+	const doc = testDoc();
+	doc.security = [{ [SCHEME]: [] }, {}];
+
+	// WHEN
+	const api = rewriteSpecDocument(doc);
+
+	// THEN
+	t.deepEqual(
+		api.paths["/none"].get["x-badges"],
+		[TOKEN_OPTIONAL_BADGE],
+		"inherits the document's security",
+	);
+	t.is(
+		api.paths["/required"].get["x-badges"],
+		undefined,
+		"own security wins",
+	);
+	t.is(api.security, undefined, "document security removed");
+});
+
+test("securityRemoved", (t) => {
+	// WHEN
+	const api = rewriteSpecDocument(testDoc());
+
+	// THEN
+	for (const item of Object.values(api.paths as Json)) {
+		t.is(item.get.security, undefined);
+	}
+	t.is(api.components.securitySchemes, undefined);
+	t.deepEqual(api.components.schemas, { Thing: { type: "object" } });
+	t.is(
+		api.info.description,
+		"The API.\n\n## Authentication\n\nSign with a token.",
+	);
+});
+
+test("guide", (t) => {
+	// WHEN
+	const api = rewriteSpecDocument(testDoc(), { guide: "## Using\n\nHi.\n" });
+
+	// THEN
+	t.is(
+		api.info.description,
+		"The API.\n\n## Authentication\n\nSign with a token.\n\n## Using\n\nHi.",
+	);
+});
+
+test("guide:noInfoOrSchemes", (t) => {
+	const api = rewriteSpecDocument({ paths: {} }, { guide: "## Using" });
+	t.deepEqual(api.info, { description: "## Using" });
+});
+
+test("noAdditions", (t) => {
+	const api = rewriteSpecDocument({ info: { title: "T" }, paths: {} });
+	t.deepEqual(api.info, { title: "T" }, "description not added");
+});
+
+test("examples:disabled", (t) => {
+	// GIVEN
+	const doc: Json = {
+		paths: {
+			"/things": {
+				parameters: [{ name: "pathLevel", in: "query", example: "p" }],
+				get: {
+					parameters: [
+						{ name: "country", in: "query", example: "NZ" },
+						{
+							name: "tolerance",
+							in: "query",
+							schema: { type: "string", default: "P1M" },
+						},
+						{
+							name: "source",
+							in: "query",
+							examples: {
+								first: { value: "/a" },
+								second: { value: "/b" },
+							},
+						},
+						{
+							name: "kind",
+							in: "query",
+							schema: { type: "string", examples: ["Node"] },
+						},
+						{
+							name: "date",
+							in: "query",
+							required: true,
+							example: "2026-12-16",
+						},
+						{ name: "X-Thing", in: "header", example: "h" },
+						{
+							name: "plain",
+							in: "query",
+							schema: { type: "string" },
+						},
+						{
+							name: "agg",
+							in: "query",
+							schema: { type: "string", enum: ["Hour", "Day"] },
+						},
+					],
+				},
+			},
+		},
+	};
+
+	// WHEN
+	const api = rewriteSpecDocument(doc);
+
+	// THEN
+	const disabled = (value: unknown) => ({
+		[DISABLED_EXAMPLE_NAME]: { value, "x-disabled": true },
+	});
+	const params = api.paths["/things"].get.parameters;
+	const byName = (name: string) => params.find((p: Json) => p.name === name);
+	t.deepEqual(api.paths["/things"].parameters[0].examples, disabled("p"));
+	t.deepEqual(byName("country").examples, disabled("NZ"));
+	t.is(byName("country").example, undefined, "example replaced");
+	t.deepEqual(byName("tolerance").examples, disabled("P1M"));
+	t.is(byName("tolerance").schema.default, "P1M", "default kept");
+	t.deepEqual(byName("source").examples, disabled("/a"), "first example");
+	t.deepEqual(byName("kind").examples, disabled("Node"));
+	t.is(byName("date").example, "2026-12-16", "required left alone");
+	t.is(byName("date").examples, undefined);
+	t.is(byName("X-Thing").example, "h", "header left alone");
+	t.is(byName("plain").examples, undefined, "nothing authored");
+	t.is(byName("agg").examples, undefined, "an enum is not authored");
+});
+
+test("rewriteSpec:json", async (t) => {
+	// GIVEN
+	const res = new Response(JSON.stringify(testDoc()), {
+		headers: { "Content-Type": "application/json;charset=UTF-8" },
+	});
+
+	// WHEN
+	const result = await rewriteSpec(res, { guide: "## Using" });
+
+	// THEN
+	t.is(result.headers.get("Content-Type"), "application/json");
+	const api = await result.json();
+	t.is(api.components.securitySchemes, undefined);
+	t.true(api.info.description.endsWith("## Using"));
+});
+
+test("rewriteSpec:openApiJsonMediaType", async (t) => {
+	const res = new Response(JSON.stringify(testDoc()), {
+		headers: { "Content-Type": "application/vnd.oai.openapi+json" },
+	});
+	const api = await (await rewriteSpec(res)).json();
+	t.is(api.components.securitySchemes, undefined);
+});
+
+test("rewriteSpec:yamlUnchanged", async (t) => {
+	const res = new Response("openapi: 3.1.0\n", {
+		headers: { "Content-Type": "application/yaml" },
+	});
+	t.is(await rewriteSpec(res), res);
+});
+
+test("rewriteSpec:errorUnchanged", async (t) => {
+	const res = new Response("{}", {
+		status: 404,
+		headers: { "Content-Type": "application/json" },
+	});
+	t.is(await rewriteSpec(res), res);
+});
+
+test("rewriteSpec:notParsed", async (t) => {
+	for (const text of ["{not json", "[1,2]", "null"]) {
+		const res = new Response(text, {
+			headers: { "Content-Type": "application/json" },
+		});
+		const result = await rewriteSpec(res);
+		t.is(await result.text(), text, text);
+		t.is(result.status, 200);
+	}
+});

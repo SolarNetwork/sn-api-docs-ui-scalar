@@ -1,0 +1,9 @@
+{
+	"specs": [
+		{
+			"name": "SolarQuery",
+			"url": "http://localhost:9082/solarquery/api-docs"
+		}
+	],
+	"signingOrigins": ["http://localhost:9082"]
+}

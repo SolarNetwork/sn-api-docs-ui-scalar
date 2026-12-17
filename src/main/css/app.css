@@ -1,0 +1,176 @@
+body {
+	margin: 0;
+	--scalar-custom-header-height: 57px;
+}
+
+.sn-header {
+	position: sticky;
+	top: 0;
+	z-index: 100;
+	box-sizing: border-box;
+	height: 57px;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 0 16px;
+	font:
+		14px system-ui,
+		-apple-system,
+		"Segoe UI",
+		Roboto,
+		sans-serif;
+	background: #fcff64;
+	border-bottom: 1px solid #000;
+	color: #000;
+}
+
+.sn-brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-weight: 600;
+	font-size: 15px;
+	color: inherit;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.sn-brand img {
+	height: 22px;
+}
+
+.sn-version {
+	font-size: 12px;
+	opacity: 0.6;
+}
+
+.sn-creds {
+	margin-left: auto;
+}
+
+.sn-creds-edit,
+.sn-creds-authorized {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.sn-creds [hidden] {
+	display: none;
+}
+
+.sn-creds input,
+.sn-creds select {
+	font: inherit;
+	font-size: 13px;
+	padding: 5px 8px;
+	border: 1px solid #000;
+	border-radius: 6px;
+	background: #fff;
+	width: 150px;
+}
+
+.sn-creds select {
+	width: auto;
+}
+
+.sn-creds button {
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	padding: 6px 18px;
+	border-radius: 999px;
+	border: 1px solid transparent;
+	cursor: pointer;
+	background: #000;
+	color: #fff;
+}
+
+.sn-creds button:hover {
+	background: #133554;
+}
+
+.sn-creds-status {
+	font-family: ui-monospace, monospace;
+	font-size: 13px;
+}
+
+.sn-links {
+	display: flex;
+	gap: 14px;
+	font-size: 13px;
+}
+
+.sn-links a {
+	color: inherit;
+}
+
+.sn-error {
+	margin: 2em;
+	color: #b00020;
+	font:
+		16px system-ui,
+		sans-serif;
+}
+
+/* The "Signed request" section, in Scalar's request client (signedRequestPlugin.ts) */
+.sn-signed-request {
+	border-top: 1px solid var(--scalar-border-color);
+	font-size: var(--scalar-small, 13px);
+	color: var(--scalar-color-1);
+}
+
+.sn-signed-request-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 32px;
+	padding: 0 8px 0 12px;
+	background: var(--scalar-background-2);
+	font-weight: var(--scalar-semibold, 600);
+}
+
+.sn-signed-request-head button {
+	font: inherit;
+	font-weight: 600;
+	padding: 2px 12px;
+	border-radius: 999px;
+	border: 1px solid transparent;
+	cursor: pointer;
+	background: var(--scalar-button-1, #000);
+	color: var(--scalar-button-1-color, #fff);
+}
+
+.sn-signed-request-head button:hover {
+	background: var(--scalar-button-1-hover, #133554);
+}
+
+.sn-signed-request-note {
+	margin: 0;
+	padding: 6px 12px;
+	color: var(--scalar-color-2);
+}
+
+.sn-signed-request-code {
+	margin: 0;
+	padding: 8px 12px 12px;
+	overflow-x: auto;
+	font-family: var(--scalar-font-code, ui-monospace, monospace);
+	font-size: var(--scalar-small, 13px);
+	line-height: 1.5;
+	white-space: pre;
+}
+
+/*
+ * Cookie parts of Scalar's client: SolarNetwork's APIs use no cookies. hideCookies.ts marks the
+ * request section and filter tabs; the response section has its own class.
+ */
+[data-sn-hidden],
+.scalar-app .response-section-content-cookies {
+	display: none !important;
+}
+
+/* While Scalar's request window is open, keep the header's links clear of its close button */
+body:has(dialog.scalar-dialog[open]) .sn-header {
+	padding-right: 60px;
+}
