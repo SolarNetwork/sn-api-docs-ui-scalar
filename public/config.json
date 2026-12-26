@@ -3,6 +3,10 @@
 		{
 			"name": "SolarQuery",
 			"url": "https://data.solarnetwork.net/solarquery/api-docs"
+		},
+		{
+			"name": "SolarUser",
+			"url": "https://data.solarnetwork.net/solaruser/api-docs"
 		}
 	],
 	"signingOrigins": ["https://data.solarnetwork.net"]

@@ -1,9 +1,9 @@
 # SolarNetwork API Docs
 
-This project is a static website that shows SolarNetwork OpenAPI specs, such as SolarQuery's, in
-[Scalar][scalar], and runs their operations with **Test Request**. Requests to secured API paths
-are signed in the browser with a SolarNetwork security token, using either the [SNWS2][snws2]
-scheme or [RFC 9421 HTTP message signatures][rfc9421].
+This project is a static website that shows the OpenAPI specs of SolarNetwork's SolarQuery and
+SolarUser APIs in [Scalar][scalar], and runs their operations with **Test Request**. Requests to
+secured API paths are signed in the browser with a SolarNetwork security token, using either the
+[SNWS2][snws2] scheme or [RFC 9421 HTTP message signatures][rfc9421].
 
 # Use
 
@@ -25,8 +25,10 @@ RFC 9421 signs with a key derived from the token secret, or with the secret itse
   **Signed request**, above Scalar's code snippet, shows the request as a `curl` command to copy.
   It works in a terminal until the signature expires, 15 minutes later. Scalar's own code snippet
   is made before signing, so it has no signature.
-- Scalar asks for the response types the spec declares, JSON first. For another, such as CSV,
-  untick the `accept` header and add an `Accept` header of your own.
+- Scalar asks for the response types the spec declares, JSON first. For another, such as XML or
+  CSV, untick the `accept` header and add an `Accept` header of your own.
+- **Send** is a real request: SolarUser's methods can change the account. Scalar fills in request
+  bodies and required values with examples, so check them first.
 
 The secret is never sent, and is kept only in memory: **Logout** or reloading the page clears it.
 Nothing is saved in browser storage, and nothing is sent to Scalar's services.
@@ -50,6 +52,10 @@ origins that may receive signed requests:
 		{
 			"name": "SolarQuery",
 			"url": "https://data.solarnetwork.net/solarquery/api-docs"
+		},
+		{
+			"name": "SolarUser",
+			"url": "https://data.solarnetwork.net/solaruser/api-docs"
 		}
 	],
 	"signingOrigins": ["https://data.solarnetwork.net"]
@@ -63,8 +69,8 @@ ever loaded from this file: Scalar's `?api=` parameter only picks one of them.
 
 The production file is [`public/config.json`](public/config.json). The development server loads
 [`src/main/config.dev.json`](src/main/config.dev.json) instead, which lists a SolarQuery running
-locally on port 9082. To load some other file during development, set `VITE_CONFIG_URL`, for
-example in a git-ignored `.env.local` file:
+locally on port 9082 and a SolarUser on port 9081, their default ports. To load some other file
+during development, set `VITE_CONFIG_URL`, for example in a git-ignored `.env.local` file:
 
 ```sh
 VITE_CONFIG_URL=config.local.json
@@ -82,8 +88,10 @@ Scalar is used as published, with no fork. The site:
 - rewrites each spec as it is downloaded ([`specRewrite.ts`](src/main/ts/specRewrite.ts)): the
   security scheme is removed, so Scalar shows no login form and its snippets no credentials;
   operations whose token is optional get a **Token optional** badge; parameter examples are filled
-  in but not sent until ticked; and [`src/main/guide.md`](src/main/guide.md) is added to the
-  introduction;
+  in but not sent until ticked; array examples in form bodies are written as `123,234`, as
+  Scalar would send them as JSON text, which SolarNetwork refuses; in-page links in descriptions
+  get the spec's name when several specs are listed; and
+  [`src/main/guide.md`](src/main/guide.md) is added to the introduction;
 - styles Scalar with the SolarNetwork theme, in light mode only
   ([`scalar-theme.css`](src/main/css/scalar-theme.css));
 - hides Scalar's "Open API Client" button, its "Powered by Scalar" footer, and its cookie
@@ -134,24 +142,30 @@ a fixed version, and check that `npm audit` stays clean.
 
 # End-to-end checks
 
-The [sn-swagger-ui][sn-swagger-ui] repository's `src/test/e2e/seed-dev-db.sql` adds two nodes, two
-security tokens and two days of datum to the `tester@localhost` account of a SolarNet development
-database, for checking the site against a local SolarQuery:
+[`src/test/e2e/seed-dev-db.sql`](src/test/e2e/seed-dev-db.sql) adds two nodes, two security tokens
+and two days of datum to the `tester@localhost` account of a SolarNet development database, for
+checking the site against a local SolarQuery and SolarUser. The account must exist already:
 
 ```sh
-psql -h localhost -U solarnet -d solarnetwork -f ../sn-swagger-ui/src/test/e2e/seed-dev-db.sql
+psql -h localhost -U solarnet -d solarnetwork -f src/test/e2e/seed-dev-db.sql
 ```
 
 The token IDs and secrets are in the script. Run SolarQuery with the `development` profile on port
-9082, run `npm run dev`, and check, with each signing method:
+9082, and SolarUser with the `development` and `user-secrets` profiles on port 9081. Run
+`npm run dev`, and check, with each signing method:
 
-- `/sec/nodes`, `/sec/datum/stream/datum` and `/sec/range/interval` return the seeded data;
+- in SolarQuery, `/sec/nodes`, `/sec/datum/stream/datum` and `/sec/range/interval` return the
+  seeded data;
+- in SolarUser, `/sec/nodes` returns the seeded nodes; a JSON body (`PUT` and `DELETE
+  /nodes/meta/{nodeId}`) and a form (`POST /nodes/archived`, with `archived` as `false`) are
+  accepted;
+- the selector switches between the specs, and keeps the credentials;
 - **Request Headers** lists the signature headers, and the **Signed request** `curl` command
   returns the same result in a terminal;
 - a wrong secret is refused with a 403;
 - `/pub/` operations work without authorizing, and with `access` on `pub` after authorizing;
 - **Logout** and a reload both clear the credentials;
-- no request goes to any host but the site's and SolarQuery's.
+- no request goes to any host but the site's, SolarQuery's and SolarUser's.
 
 # Releases
 
@@ -185,5 +199,4 @@ npm run release -- --dry-run
 [release-it]: https://github.com/release-it/release-it
 [rfc9421]: https://github.com/SolarNetwork/solarnetwork/wiki/SolarNet-API-authentication-scheme-Message-Signatures
 [scalar]: https://github.com/scalar/scalar
-[sn-swagger-ui]: https://github.com/SolarNetwork/sn-swagger-ui
 [snws2]: https://github.com/SolarNetwork/solarnetwork/wiki/SolarNet-API-authentication-scheme-V2

@@ -38,11 +38,10 @@ async function start() {
 	const config = await loadConfig(CONFIG_URL);
 	const signatures = new SiteSignatures();
 
+	const slugs = config.specs.map((s) => slugOf(s.name));
+
 	// keep links working whether one spec or several are configured
-	const hash = documentHash(
-		window.location.hash,
-		config.specs.map((s) => slugOf(s.name)),
-	);
+	const hash = documentHash(window.location.hash, slugs);
 	if (hash !== undefined) {
 		const url = new URL(window.location.href);
 		url.hash = hash;
@@ -53,14 +52,21 @@ async function start() {
 	// the logo's sun "o" in place of Scalar's computer, in the empty response area
 	setAsciiArt(sunArt);
 	createApiReference("#app", {
-		sources: config.specs.map((s) => ({
+		sources: config.specs.map((s, i) => ({
 			title: s.name,
-			slug: slugOf(s.name),
+			slug: slugs[i],
 			url: s.url,
 		})),
 		customFetch: createSigningFetch({
 			specUrls: config.specs.map((s) => s.url),
-			specRewrite: { guide },
+			specRewrite: (url) => ({
+				guide,
+				// Scalar's links name the document only when there are several
+				slug:
+					slugs.length > 1
+						? slugs[config.specs.findIndex((s) => s.url === url)]
+						: undefined,
+			}),
 			signingOrigins: config.signingOrigins,
 			credentials,
 			signatures,

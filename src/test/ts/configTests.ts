@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "ava";
 
 import { parseConfig, selectSpec } from "../../main/ts/config.js";
@@ -34,6 +35,26 @@ test("parseConfig", (t) => {
 		],
 		signingOrigins: ["https://data.solarnetwork.net"],
 	});
+});
+
+test("parseConfig:siteFiles", (t) => {
+	for (const file of ["public/config.json", "src/main/config.dev.json"]) {
+		const config = parseConfig(
+			JSON.parse(readFileSync(file, "utf8")),
+			BASE_URL,
+		);
+		t.deepEqual(
+			config.specs.map((s) => s.name),
+			["SolarQuery", "SolarUser"],
+			file,
+		);
+		for (const spec of config.specs) {
+			t.true(
+				config.signingOrigins.includes(new URL(spec.url).origin),
+				`${file}: requests to ${spec.name} can be signed`,
+			);
+		}
+	}
 });
 
 test("parseConfig:noSigningOrigins", (t) => {

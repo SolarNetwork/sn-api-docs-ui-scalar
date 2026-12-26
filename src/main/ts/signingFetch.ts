@@ -18,8 +18,8 @@ export interface SigningFetchOptions {
 	/** The absolute URLs of the configured specs, whose downloads are rewritten. */
 	readonly specUrls: readonly string[];
 
-	/** The options for rewriting the specs. */
-	readonly specRewrite?: SpecRewriteOptions;
+	/** Get the options for rewriting a spec, given its URL as configured. */
+	readonly specRewrite?: (specUrl: string) => SpecRewriteOptions;
 
 	/** The origins that may receive signed requests. */
 	readonly signingOrigins: readonly string[];
@@ -58,12 +58,16 @@ export function createSigningFetch(
 	const doFetch: FetchFunction =
 		options.fetch ?? ((input, init) => globalThis.fetch(input, init));
 	const now = options.now ?? (() => new Date());
-	const specUrls = new Set(options.specUrls.map((u) => new URL(u).href));
+	const specUrls = new Map(options.specUrls.map((u) => [new URL(u).href, u]));
 
 	return async (input, init) => {
 		const request = new Request(input, init);
-		if (specUrls.has(request.url)) {
-			return rewriteSpec(await doFetch(request), options.specRewrite);
+		const specUrl = specUrls.get(request.url);
+		if (specUrl !== undefined) {
+			return rewriteSpec(
+				await doFetch(request),
+				options.specRewrite?.(specUrl),
+			);
 		}
 
 		const siteSigned = !!options.signatures?.signed(request.headers);

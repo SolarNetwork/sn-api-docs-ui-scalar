@@ -201,6 +201,125 @@ test("examples:disabled", (t) => {
 	t.is(byName("agg").examples, undefined, "an enum is not authored");
 });
 
+/**
+ * Create a test document with a form body and a JSON body that share a schema.
+ *
+ * @param properties - the schema's properties
+ * @returns the document
+ */
+function bodyDoc(properties: Json): Json {
+	const schema = { $ref: "#/components/schemas/Input" };
+	const content = (type: string) => ({
+		requestBody: { content: { [type]: { schema } } },
+	});
+	return {
+		openapi: "3.1.0",
+		info: { title: "Test" },
+		paths: {
+			"/form": { post: content("application/x-www-form-urlencoded") },
+			"/json": { post: content("application/json") },
+		},
+		components: {
+			schemas: {
+				Input: { type: "object", required: ["ids"], properties },
+			},
+		},
+	};
+}
+
+test("formArrays", (t) => {
+	// GIVEN
+	const properties = {
+		ids: { type: "array", description: "The IDs.", example: [123, 234] },
+		names: { type: ["array", "null"], examples: [["a", "b"]] },
+		archived: { type: "boolean", example: true },
+		objects: { type: "array", example: [{ a: 1 }] },
+		noExample: { type: "array" },
+	};
+
+	// WHEN
+	const api = rewriteSpecDocument(bodyDoc(properties));
+
+	// THEN
+	const body = (path: string, type: string) =>
+		api.paths[path].post.requestBody.content[type].schema;
+	t.deepEqual(
+		body("/form", "application/x-www-form-urlencoded"),
+		{
+			type: "object",
+			required: ["ids"],
+			properties: {
+				...properties,
+				ids: {
+					type: "array",
+					description: "The IDs.",
+					example: "123,234",
+				},
+				names: { type: ["array", "null"], example: "a,b" },
+			},
+		},
+		"the form's own copy, with lists of plain values as text",
+	);
+	t.deepEqual(
+		body("/json", "application/json"),
+		{ $ref: "#/components/schemas/Input" },
+		"a JSON body keeps the shared schema",
+	);
+	t.deepEqual(api.components.schemas.Input.properties, properties);
+});
+
+test("formArrays:unchanged", (t) => {
+	for (const properties of [
+		{ name: { type: "string", example: "a" } },
+		undefined as unknown as Json,
+	]) {
+		const doc = bodyDoc(properties);
+		const expected = structuredClone(doc);
+		t.deepEqual(rewriteSpecDocument(doc), expected);
+	}
+	const noSchema = bodyDoc({});
+	delete noSchema.components;
+	t.deepEqual(
+		rewriteSpecDocument(structuredClone(noSchema)),
+		noSchema,
+		"a reference to nothing",
+	);
+});
+
+test("inPageLinks", (t) => {
+	// GIVEN
+	const doc = () => {
+		const api = testDoc();
+		api.info.description = "See [paths](#description/access-paths).";
+		api.components.schemas.Thing.properties = {
+			date: {
+				description:
+					"Can be [renewed](#tag/node/POST/renew/{nodeId}) or [read](https://example.com/a#b).",
+			},
+		};
+		return api;
+	};
+	const descriptions = (api: Json) => [
+		api.info.description.split("\n")[0],
+		api.components.schemas.Thing.properties.date.description,
+	];
+
+	// THEN
+	t.deepEqual(
+		descriptions(rewriteSpecDocument(doc(), { slug: "solaruser" })),
+		[
+			"See [paths](#solaruser/description/access-paths).",
+			"Can be [renewed](#solaruser/tag/node/POST/renew/{nodeId}) or [read](https://example.com/a#b).",
+		],
+		"in-page links name the document",
+	);
+	t.deepEqual(
+		descriptions(rewriteSpecDocument(doc())),
+		descriptions(doc()),
+		"unchanged with one document",
+	);
+});
+
 test("rewriteSpec:json", async (t) => {
 	// GIVEN
 	const res = new Response(JSON.stringify(testDoc()), {

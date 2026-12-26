@@ -3,7 +3,11 @@
 		{
 			"name": "SolarQuery",
 			"url": "http://localhost:9082/solarquery/api-docs"
+		},
+		{
+			"name": "SolarUser",
+			"url": "http://localhost:9081/solaruser/api-docs"
 		}
 	],
-	"signingOrigins": ["http://localhost:9082"]
+	"signingOrigins": ["http://localhost:9082", "http://localhost:9081"]
 }

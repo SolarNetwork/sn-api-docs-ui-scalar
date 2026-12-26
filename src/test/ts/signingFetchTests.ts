@@ -50,7 +50,7 @@ function setup(
 	};
 	const fetch = createSigningFetch({
 		specUrls: [SPEC_URL],
-		specRewrite: { guide: "## Guide" },
+		specRewrite: (url) => ({ guide: `## Guide to ${url}` }),
 		signingOrigins: ORIGINS,
 		credentials: () => credentials,
 		fetch: mock,
@@ -83,7 +83,7 @@ test("fetch:specDownloadRewritten", async (t) => {
 	t.is(calls[0].request.headers.get("authorization"), null, "not signed");
 	const api = await res.json();
 	t.is(api.components.securitySchemes, undefined, "rewritten");
-	t.is(api.info.description, "## Guide");
+	t.is(api.info.description, `## Guide to ${SPEC_URL}`);
 });
 
 test("fetch:publicUnchangedButAuthorization", async (t) => {

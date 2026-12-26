@@ -8,7 +8,9 @@
   optional** work under both paths: choose with the `access` server variable, where `sec` signs
   the request and `pub` sends it without a signature, for public data. The other methods have
   only one path.
+- **Requests are real.** **Send** changes your account when a method creates, updates or deletes
+  something. Request bodies and required values are filled in with examples, so check them first.
 - **Copying a request.** After a signed request, **Signed request**, above the code snippet,
   shows it as a `curl` command you can copy. SolarNetwork accepts a signature for 15 minutes.
-- **Response formats.** To ask for another format, such as CSV, untick the `accept` header and
-  add an `Accept` header of your own.
+- **Response formats.** To ask for another format that a method offers, such as XML or CSV, untick
+  the `accept` header and add an `Accept` header of your own.
