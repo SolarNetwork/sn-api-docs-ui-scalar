@@ -24,7 +24,7 @@ const HTTP_METHODS = [
 /** The name of the example the rewrite adds to parameters. */
 export const DISABLED_EXAMPLE_NAME = "example";
 
-/** The content type of form bodies whose array fields the rewrite changes. */
+/** The content type of form bodies whose examples the rewrite changes. */
 const FORM_CONTENT_TYPE = "application/x-www-form-urlencoded";
 
 /** The start of a reference to one of a document's own schemas. */
@@ -121,6 +121,19 @@ function disableAuthoredExample(param: Json): void {
 }
 
 /**
+ * Get a list as SolarNetwork accepts it in a form field, comma-delimited.
+ *
+ * @param value - the value
+ * @returns the delimited list, or `undefined` if the value is not a list of plain values
+ */
+function delimitedList(value: unknown): string | undefined {
+	return Array.isArray(value) &&
+		!value.some((v) => v !== null && typeof v === "object")
+		? value.join(",")
+		: undefined;
+}
+
+/**
  * Write the example of a form body's array fields as a comma-delimited list.
  *
  * Scalar fills in and sends a form's array example as JSON text, `[123,234]`, which SolarNetwork
@@ -145,12 +158,9 @@ function delimitFormArrayExamples(api: Json, body: Json | undefined): void {
 		if (!prop || ![prop.type].flat().includes("array")) {
 			continue;
 		}
-		const value = authoredValue({ schema: prop });
-		if (
-			Array.isArray(value) &&
-			!value.some((v) => v !== null && typeof v === "object")
-		) {
-			changed[name] = { ...prop, example: value.join(",") };
+		const list = delimitedList(authoredValue({ schema: prop }));
+		if (list !== undefined) {
+			changed[name] = { ...prop, example: list };
 			delete changed[name].examples;
 		}
 	}
@@ -159,6 +169,51 @@ function delimitFormArrayExamples(api: Json, body: Json | undefined): void {
 			...schema,
 			properties: { ...schema.properties, ...changed },
 		};
+	}
+}
+
+/**
+ * Get a form example as a list of form rows, each one ticked.
+ *
+ * @param value - the example's value
+ * @returns the rows, or the value unchanged if it is not a set of fields
+ */
+function tickedFormRows(value: unknown): unknown {
+	if (!value || typeof value !== "object" || Array.isArray(value)) {
+		return value;
+	}
+	return Object.entries(value).map(([name, v]) => ({
+		name,
+		value:
+			delimitedList(v) ??
+			(v !== null && typeof v === "object" ? JSON.stringify(v) : v),
+		isDisabled: false,
+	}));
+}
+
+/**
+ * Make a form body's request example be sent in full.
+ *
+ * Scalar fills in each field of a form example, but ticks, and so sends, only the required ones.
+ * It sends an example written as rows, as it keeps an edited form, by each row's own tick.
+ *
+ * Only an example of the whole form is changed. A form without one is filled in from the examples
+ * of its fields, which need not make one complete request, so those stay unticked.
+ *
+ * @param body - the request body to change, if any
+ */
+function tickFormExamples(body: Json | undefined): void {
+	const media = body?.content?.[FORM_CONTENT_TYPE] as Json | undefined;
+	if (!media) {
+		return;
+	}
+	if (media.example !== undefined) {
+		media.example = tickedFormRows(media.example);
+	}
+	for (const example of Object.values((media.examples ?? {}) as Json)) {
+		if (example?.value !== undefined) {
+			example.value = tickedFormRows(example.value);
+		}
 	}
 }
 
@@ -192,6 +247,7 @@ function prefixInPageLinks(node: unknown, slug: string): void {
  *   description.
  * - Authored values of optional query parameters are filled in but not sent.
  * - Array examples in form bodies are written as comma-delimited lists.
+ * - The fields of a form body's request examples are all sent.
  * - The guide, if given, is added at the end of the document description.
  * - The document's slug, if given, is added to the in-page links of descriptions.
  *
@@ -225,6 +281,7 @@ export function rewriteSpecDocument(
 				disableAuthoredExample(p);
 			}
 			delimitFormArrayExamples(api, op.requestBody);
+			tickFormExamples(op.requestBody);
 		}
 	}
 	delete api.security;

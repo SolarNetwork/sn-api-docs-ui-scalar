@@ -89,8 +89,9 @@ Scalar is used as published, with no fork. The site:
   security scheme is removed, so Scalar shows no login form and its snippets no credentials;
   operations whose token is optional get a **Token optional** badge; parameter examples are filled
   in but not sent until ticked; array examples in form bodies are written as `123,234`, as
-  Scalar would send them as JSON text, which SolarNetwork refuses; in-page links in descriptions
-  get the spec's name when several specs are listed; and
+  Scalar would send them as JSON text, which SolarNetwork refuses; the fields of a form's request
+  example are all ticked, so that it is sent in full; in-page links in descriptions get the spec's
+  name when several specs are listed; and
   [`src/main/guide.md`](src/main/guide.md) is added to the introduction;
 - styles Scalar with the SolarNetwork theme, in light mode only
   ([`scalar-theme.css`](src/main/css/scalar-theme.css));
@@ -130,6 +131,8 @@ it, run the end-to-end checks below again, and check in particular:
 - the experimental `onBeforeRequest` option and client plugin components (signing, the signature
   headers with the response, and the **Signed request** section);
 - the `x-badges` and `x-disabled` OpenAPI extensions (badges, and examples not being sent);
+- the `name`, `value` and `isDisabled` rows Scalar keeps an edited form as, which the site writes
+  form examples as (all their fields being sent);
 - the markup the site's CSS and `hideCookies.ts` depend on: the `darklight-reference`,
   `ascii-art`, `request-section-content`, `response-section-content-cookies`, `app-exit-button`
   and `scalar-dialog` classes, and the "Cookies" labels. If any of these change, that part looks as

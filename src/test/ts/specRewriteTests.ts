@@ -286,6 +286,86 @@ test("formArrays:unchanged", (t) => {
 	);
 });
 
+test("formExamples", (t) => {
+	// GIVEN
+	const form = "application/x-www-form-urlencoded";
+	const properties = {
+		state: { type: "string" },
+		nodeIds: { type: "string", example: "5,6" },
+	};
+	const doc = bodyDoc(properties);
+	const value = {
+		state: "Declined",
+		nodeId: 123,
+		nodeIds: [123, 234],
+		all: false,
+		meta: { a: 1 },
+		none: null,
+	};
+	const formMedia = doc.paths["/form"].post.requestBody.content[form];
+	formMedia.examples = {
+		one: { summary: "One", value: structuredClone(value) },
+		text: { value: "state=Declined" },
+		external: { externalValue: "https://example.com/form" },
+	};
+	const jsonMedia =
+		doc.paths["/json"].post.requestBody.content["application/json"];
+	jsonMedia.examples = { one: { value: structuredClone(value) } };
+	doc.paths["/single"] = {
+		post: { requestBody: { content: { [form]: { example: { a: "b" } } } } },
+	};
+
+	// WHEN
+	const api = rewriteSpecDocument(doc);
+
+	// THEN
+	const media = (path: string, type: string) =>
+		api.paths[path].post.requestBody.content[type];
+	t.deepEqual(
+		media("/form", form).examples,
+		{
+			one: {
+				summary: "One",
+				value: [
+					{ name: "state", value: "Declined", isDisabled: false },
+					{ name: "nodeId", value: 123, isDisabled: false },
+					{ name: "nodeIds", value: "123,234", isDisabled: false },
+					{ name: "all", value: false, isDisabled: false },
+					{ name: "meta", value: '{"a":1}', isDisabled: false },
+					{ name: "none", value: null, isDisabled: false },
+				],
+			},
+			text: { value: "state=Declined" },
+			external: { externalValue: "https://example.com/form" },
+		},
+		"every field of the example is sent, and no other",
+	);
+	t.deepEqual(media("/single", form).example, [
+		{ name: "a", value: "b", isDisabled: false },
+	]);
+	t.deepEqual(
+		media("/json", "application/json").examples,
+		{ one: { value } },
+		"a JSON body's example is unchanged",
+	);
+});
+
+test("formExamples:fieldExamplesOnly", (t) => {
+	// GIVEN a form with examples of its fields, but none of the whole form
+	const doc = bodyDoc({
+		nodeId: { type: "integer", example: 123 },
+		localStartDate: { type: "string" },
+	});
+	const expected = structuredClone(doc);
+
+	// THEN
+	t.deepEqual(
+		rewriteSpecDocument(doc),
+		expected,
+		"no field is made to be sent",
+	);
+});
+
 test("inPageLinks", (t) => {
 	// GIVEN
 	const doc = () => {
