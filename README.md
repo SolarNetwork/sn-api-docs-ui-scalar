@@ -97,6 +97,8 @@ Scalar is used as published, with no fork. The site:
   ([`scalar-theme.css`](src/main/css/scalar-theme.css));
 - hides Scalar's "Open API Client" button, its "Powered by Scalar" footer, and its cookie
   sections, which SolarNetwork's APIs do not use ([`hideCookies.ts`](src/main/ts/hideCookies.ts));
+- hides the **Restore original body** button of Scalar's request window, which in Scalar 1.88.1
+  loses the example and can send a body other than the one shown;
 - shows the SolarNetwork logo's sun "o", [`src/main/img/sun.ascii`](src/main/img/sun.ascii), in
   place of Scalar's ASCII computer in the empty response area.
 
@@ -135,8 +137,10 @@ it, run the end-to-end checks below again, and check in particular:
   form examples as (all their fields being sent);
 - the markup the site's CSS and `hideCookies.ts` depend on: the `darklight-reference`,
   `ascii-art`, `request-section-content`, `response-section-content-cookies`, `app-exit-button`
-  and `scalar-dialog` classes, and the "Cookies" labels. If any of these change, that part looks as
-  Scalar made it again.
+  and `scalar-dialog` classes, and the "Cookies" and "Restore original body" labels. If any of
+  these change, that part looks as Scalar made it again;
+- whether **Restore original body** works again. If it does, for a form and for JSON, remove its
+  rule from [`app.css`](src/main/css/app.css).
 
 The `overrides` in `package.json` lift three development-only dependencies past security
 advisories that their latest parents still pin: `tar` 8 under ava's `@mapbox/node-pre-gyp`, and

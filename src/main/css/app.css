@@ -170,6 +170,15 @@ body {
 	display: none !important;
 }
 
+/*
+ * "Restore original body" in the request window: in Scalar 1.88.1 it loses the example, and can send
+ * a body other than the one shown. Remove this once Scalar has fixed it. Reloading the page restores
+ * the examples.
+ */
+.scalar-app button[aria-label="Restore original body"] {
+	display: none !important;
+}
+
 /* While Scalar's request window is open, keep the header's links clear of its close button */
 body:has(dialog.scalar-dialog[open]) .sn-header {
 	padding-right: 60px;
